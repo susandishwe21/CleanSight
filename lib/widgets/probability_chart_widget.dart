@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../inference_engine.dart';
+import '../../inference_engine.dart';
 
 class ProbabilityChartWidget extends StatelessWidget {
   final HybridInferenceEngine engine;

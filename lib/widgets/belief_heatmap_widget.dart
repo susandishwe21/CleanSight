@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../inference_engine.dart';
+import '../../inference_engine.dart';
 
 class BeliefHeatmapWidget extends StatelessWidget {
   final HybridInferenceEngine engine;

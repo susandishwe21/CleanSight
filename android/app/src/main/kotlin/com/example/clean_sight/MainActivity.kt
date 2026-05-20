@@ -1,4 +1,4 @@
-package com.example.clean_sight
+package com.cleansight.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

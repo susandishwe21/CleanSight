@@ -46,27 +46,30 @@ class InferenceResult {
 
 class FeatureExtractor {
   static AgentFeatures extract(img.Image image) {
-    // Convert to grayscale
-    final gray = img.grayscale(image);
-    final pixels = <int>[];
+    // Work directly on raw bytes — much faster than getPixel() loop
+    // image is already 32×32 from the isolate
+    final bytes = image.getBytes(order: img.ChannelOrder.rgb);
+    final n = bytes.length ~/ 3;
 
-    for (int y = 0; y < gray.height; y++) {
-      for (int x = 0; x < gray.width; x++) {
-        final pixel = gray.getPixel(x, y);
-        pixels.add(pixel.r.toInt());
-      }
+    // Brightness: average of R*0.299 + G*0.587 + B*0.114 (luma)
+    double lumaSum = 0;
+    for (int i = 0; i < bytes.length; i += 3) {
+      lumaSum += bytes[i] * 0.299 + bytes[i + 1] * 0.587 + bytes[i + 2] * 0.114;
     }
+    final brightness = (lumaSum / n) / 255.0;
 
-    // Brightness: mean / 255
-    final brightness = pixels.reduce((a, b) => a + b) / pixels.length / 255.0;
-
-    // Texture: mean of absolute pixel differences
+    // Texture: mean absolute difference between adjacent luma values
+    // Sample every other pixel for speed (1024 → 512 comparisons)
     double diffSum = 0;
-    for (int i = 0; i < pixels.length - 1; i++) {
-      diffSum += (pixels[i + 1] - pixels[i]).abs();
+    int count = 0;
+    double prevLuma = bytes[0] * 0.299 + bytes[1] * 0.587 + bytes[2] * 0.114;
+    for (int i = 6; i < bytes.length; i += 6) {
+      final luma = bytes[i] * 0.299 + bytes[i + 1] * 0.587 + bytes[i + 2] * 0.114;
+      diffSum += (luma - prevLuma).abs();
+      prevLuma = luma;
+      count++;
     }
-    final meanDiff = diffSum / (pixels.length - 1);
-    final texture = (meanDiff / 50.0).clamp(0.0, 1.0);
+    final texture = (count > 0 ? (diffSum / count) / 50.0 : 0.0).clamp(0.0, 1.0);
 
     return AgentFeatures(brightness, texture);
   }
@@ -199,7 +202,7 @@ class HybridInferenceEngine {
       _interpreter = await Interpreter.fromAsset('assets/model.tflite');
       _isLoaded = true;
     } catch (e) {
-      debugPrint('Failed to load TFLite model: $e');
+      print('Failed to load TFLite model: $e');
       _isLoaded = false;
     }
   }
@@ -255,7 +258,7 @@ class HybridInferenceEngine {
         texture: features.texture,
       );
     } catch (e) {
-      debugPrint('Inference error: $e');
+      print('Inference error: $e');
       return null;
     }
   }
@@ -265,8 +268,3 @@ class HybridInferenceEngine {
   }
 }
 
-// ignore: avoid_print
-void debugPrint(String message) {
-  // ignore_for_file: avoid_print
-  print(message);
-}
