@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart'; // compute()
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
@@ -8,7 +7,6 @@ import 'package:image/image.dart' as img;
 import 'package:google_fonts/google_fonts.dart';
 import '../inference_engine.dart';
 import '../main.dart';
-import '../widgets/belief_heatmap_widget.dart';
 import '../widgets/probability_chart_widget.dart';
 import '../widgets/result_panel_widget.dart';
 import '../widgets/domain_shift_banner.dart';
@@ -29,23 +27,23 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
 
-  // ── Camera ───────────────────────────────────────────────────────────────
+  //  Camera 
   CameraController? _cameraController;
   bool _cameraReady = false;
   bool _liveMode = false;
 
-  // ── Image state ──────────────────────────────────────────────────────────
+  // Image state
   final ImagePicker _picker = ImagePicker();
   Uint8List? _pickedImageBytes;
   bool _isProcessing = false;
 
-  // ── Engine ───────────────────────────────────────────────────────────────
+  // Engine 
   final HybridInferenceEngine _engine = HybridInferenceEngine();
   InferenceResult? _lastResult;
   bool _modelLoaded = false;
   bool _domainShiftAlert = false;
 
-  // ── UI ───────────────────────────────────────────────────────────────────
+  //  UI 
   late AnimationController _pulseController;
   late Animation<double> _pulseAnim;
   int _selectedTab = 0;
@@ -67,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen>
     if (mounted) setState(() => _modelLoaded = _engine.isLoaded);
   }
 
-  // ── Live camera ───────────────────────────────────────────────────────────
+  // Live camera
   Future<void> _startCamera() async {
     if (cameras.isEmpty) return;
     final cam = cameras.firstWhere(
@@ -93,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() { _cameraReady = false; _liveMode = false; });
   }
 
-  // ── Capture from live camera and run inference ────────────────────────────
+  // Capture from live camera and run inference 
   Future<void> _captureAndAnalyse() async {
     if (!_cameraReady || _isProcessing || _cameraController == null) return;
     setState(() => _isProcessing = true);
@@ -109,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  // ── Pick from gallery ─────────────────────────────────────────────────────
+  // Pick from gallery
   Future<void> _pickFromGallery() async {
     final xFile = await _picker.pickImage(
         source: ImageSource.gallery,
@@ -122,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen>
     await _runInference(bytes);
   }
 
-  // ── Core inference — heavy decode runs in background isolate ─────────────
+  // Core inference — heavy decode runs in background isolate
   Future<void> _runInference(Uint8List bytes) async {
     if (!_modelLoaded) return;
     setState(() => _isProcessing = true);
@@ -168,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen>
     super.dispose();
   }
 
-  // ── BUILD ─────────────────────────────────────────────────────────────────
+  // BUILD
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -227,23 +225,20 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _buildBody() {
     switch (_selectedTab) {
       case 0: return _buildDetectView();
-      case 1: return BeliefHeatmapWidget(engine: _engine);
-      case 2: return ProbabilityChartWidget(engine: _engine);
+      //case 1: return BeliefHeatmapWidget(engine: _engine);
+      case 1: return ProbabilityChartWidget(engine: _engine);
       default: return _buildDetectView();
     }
   }
 
-  // ── Main detect view ──────────────────────────────────────────────────────
   Widget _buildDetectView() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
 
-        // ── Preview area ───────────────────────────────────────────────────
         _buildPreview(),
         const SizedBox(height: 12),
 
-        // ── CAPTURE & ANALYSE — always visible when camera is live ─────────
         if (_liveMode && _cameraReady) ...[
           _bigCaptureButton(),
           const SizedBox(height: 10),
@@ -255,7 +250,6 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         ]
 
-        // ── Idle buttons — shown when camera is NOT live ───────────────────
         else ...[
           _bigCameraButton(),
           const SizedBox(height: 10),
@@ -269,7 +263,6 @@ class _HomeScreenState extends State<HomeScreen>
 
         const SizedBox(height: 12),
 
-        // ── Processing indicator or result panel ───────────────────────────
         if (_isProcessing)
           _processingIndicator()
         else
@@ -278,7 +271,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  // ── Preview ───────────────────────────────────────────────────────────────
+  
   Widget _buildPreview() {
     return Container(
       height: 240,
@@ -369,7 +362,6 @@ class _HomeScreenState extends State<HomeScreen>
     ]);
   }
 
-  // ── Buttons ───────────────────────────────────────────────────────────────
 
   /// Big green CAPTURE & ANALYSE button — shown only when camera is live
   Widget _bigCaptureButton() {
@@ -480,7 +472,7 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _buildTabBar() {
     const tabs = [
       (Icons.image_search_outlined, 'DETECT'),
-      (Icons.grid_4x4_outlined, 'HEATMAP'),
+      // (Icons.grid_4x4_outlined, 'HEATMAP'),
       (Icons.show_chart, 'CHART'),
     ];
     return Container(
@@ -518,7 +510,6 @@ class _HomeScreenState extends State<HomeScreen>
   }
 }
 
-// ── Scan frame painter ─────────────────────────────────────────────────────
 class _ScanPainter extends CustomPainter {
   final Color color;
   _ScanPainter({required this.color});
